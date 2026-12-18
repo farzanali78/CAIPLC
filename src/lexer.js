@@ -118,6 +118,7 @@ const stringPattern = /^"[^"\r\n]*"$/;
             }
         }
         
+        
 
         else{
             str += sourceCode[i]
