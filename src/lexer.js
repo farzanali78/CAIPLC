@@ -59,12 +59,49 @@ const stringPattern = /^"[^"\r\n]*"$/;
             str = ""
         }
 
-        else if (sourceCode[i] ===  `func`){
-            str += sourceCode[i]
-            i++
+        else if(sourceCode[i]==="("){
+           
+             
+            if (str.length > 0){
+                tokensObj = {
+                lexeme: str,
+                type: classifyLexemeType(str)
+            }
+            tokens.push(tokensObj)
+            str = ""
+            }
+             str = sourceCode[i]
+             tokensObj = {
+                lexeme: str,
+                type: classifyLexemeType(str)
+            }
+            tokens.push(tokensObj)
+            str = ""
+
         }
 
+        else if(sourceCode[i]===")"){
+           
+             
+            if (str.length > 0){
+                tokensObj = {
+                lexeme: str,
+                type: classifyLexemeType(str)
+            }
+            tokens.push(tokensObj)
+            str = ""
+            }
+             str = sourceCode[i]
+             tokensObj = {
+                lexeme: str,
+                type: classifyLexemeType(str)
+            }
+            tokens.push(tokensObj)
+            str = ""
 
+        }
+
+//print("hi")
         else{
             str += sourceCode[i]
             continue
