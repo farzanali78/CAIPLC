@@ -30,6 +30,7 @@ const stringPattern = /^"[^"\r\n]*"$/;
         str = "";
          }
         }
+
         else if(sourceCode[i] === `"`){
             str += sourceCode[i]
             i++
@@ -100,8 +101,24 @@ const stringPattern = /^"[^"\r\n]*"$/;
             str = ""
 
         }
+        
+        else if (sourceCode[i] ==="/" && sourceCode[i+1] === "/"){
+            if(str.length > 0){
+                tokensObj = {
+                lexeme: str,
+                type: classifyLexemeType(str)
+                }
 
-//print("hi")
+                tokens.push(tokensObj)
+                str = ""
+            }
+            while (sourceCode[i] !== "\n" && i < sourceCode.length){
+                  
+                  i++
+            }
+        }
+        
+
         else{
             str += sourceCode[i]
             continue
