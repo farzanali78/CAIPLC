@@ -1,4 +1,3 @@
-import { type } from "os";
 import { keywords, tokenType } from "./tokens.js";
 import fs from "fs";
 
@@ -12,50 +11,73 @@ function generateTokens(sourceCode) {
   let tokens = [];
   let str = "";
   let tokensObj = {};
+  let line = 1;
+  let column = 1;
+  let strtColumn = 1;
   for (let i = 0; i < sourceCode.length; i++) {
-    // console.log(i, JSON.stringify(sourceCode[i]));
-    if (
-      sourceCode[i] === " " ||
-      sourceCode[i] === "\t" ||
-      sourceCode[i] === "\r" ||
-      !sourceCode[i]
-    ) {
+    if (sourceCode[i] === " " || sourceCode[i] === "\r" || !sourceCode[i]) {
       if (str.length > 0) {
         tokensObj = {
           lexeme: str,
           type: classifyLexemeType(str),
+          line: line,
+          column: strtColumn,
         };
         tokens.push(tokensObj);
         str = "";
       }
+      //for passing string
     } else if (sourceCode[i] === `"`) {
+      if (str.length > 0) {
+        tokensObj = {
+          lexeme: str,
+          type: classifyLexemeType(str),
+          line: line,
+          column: strtColumn,
+        };
+        tokens.push(tokensObj);
+        str = "";
+      }
+
+      strtColumn = column;
       str += sourceCode[i];
       i++;
+      column++;
 
       while (
         sourceCode[i] !== `"` &&
         i < sourceCode.length &&
-        i !== "\t" &&
-        i !== "\r"
+        sourceCode[i] !== "\t" &&
+        sourceCode[i] !== "\r"
       ) {
         str += sourceCode[i];
+        column++;
         i++;
       }
       if (sourceCode[i] === `"`) {
         str += sourceCode[i];
+        column++;
+        tokensObj = {
+          lexeme: str,
+          type: classifyLexemeType(str),
+          line: line,
+          column: strtColumn,
+        };
+        tokens.push(tokensObj);
+        str = "";
       } else {
         tokensObj = {
           lexeme: str,
           type: "UNCLASSIFIED",
+          line: line,
+          column: strtColumn,
         };
+        tokens.push(tokensObj);
+        str = "";
       }
-      tokensObj = {
-        lexeme: str,
-        type: classifyLexemeType(str),
-      };
-      tokens.push(tokensObj);
-      str = "";
-    } else if (sourceCode[i] === "(") {
+    }
+    //for passing left paranthesis
+    else if (sourceCode[i] === "(") {
       if (str.length > 0) {
         tokensObj = {
           lexeme: str,
@@ -71,7 +93,9 @@ function generateTokens(sourceCode) {
       };
       tokens.push(tokensObj);
       str = "";
-    } else if (sourceCode[i] === ")") {
+    }
+    //for passing right paranthesis
+    else if (sourceCode[i] === ")") {
       if (str.length > 0) {
         tokensObj = {
           lexeme: str,
@@ -87,7 +111,9 @@ function generateTokens(sourceCode) {
       };
       tokens.push(tokensObj);
       str = "";
-    } else if (sourceCode[i] === "/" && sourceCode[i + 1] === "/") {
+    }
+    //for passing comments
+    else if (sourceCode[i] === "/" && sourceCode[i + 1] === "/") {
       if (str.length > 0) {
         tokensObj = {
           lexeme: str,
@@ -100,7 +126,9 @@ function generateTokens(sourceCode) {
       while (sourceCode[i] !== "\n" && i < sourceCode.length) {
         i++;
       }
-    } else if (sourceCode[i] === "\n") {
+    }
+    //for passing newline
+    else if (sourceCode[i] === "\n") {
       if (str.length > 0) {
         tokensObj = {
           lexeme: str,
@@ -115,21 +143,29 @@ function generateTokens(sourceCode) {
       tokensObj = {
         lexeme: str,
         type: tokenType.NEWLINE,
+        line: (line += 1),
+        column: 1,
       };
       tokens.push(tokensObj);
       str = "";
+
+      //for passing tab
+    } else if (sourceCode[i] === "\t") {
+      column += 1;
     } else {
+      if (str.length == 0) strtColumn = column;
       str += sourceCode[i];
-      continue;
+      column++;
     }
   }
+
+  //for EOF
   tokensObj = {
     lexeme: "",
-    type: tokenType.EOF
-  }
-  tokens.push(tokensObj)
+    type: tokenType.EOF,
+  };
+  tokens.push(tokensObj);
   console.log(tokens);
-  
 }
 
 const classifyLexemeType = (str) => {
