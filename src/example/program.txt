@@ -1,1 +1,1 @@
-show("hi")
+hello world
