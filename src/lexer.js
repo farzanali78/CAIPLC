@@ -82,14 +82,23 @@ function generateTokens(sourceCode) {
         tokensObj = {
           lexeme: str,
           type: classifyLexemeType(str),
+          line: line,
+          column: strtColumn,
         };
+
         tokens.push(tokensObj);
         str = "";
       }
-      str = sourceCode[i];
+      strtColumn = column;
+      str += sourceCode[i];
+      i++;
+      column++;
+
       tokensObj = {
         lexeme: str,
         type: classifyLexemeType(str),
+        line: line,
+        column: strtColumn
       };
       tokens.push(tokensObj);
       str = "";
