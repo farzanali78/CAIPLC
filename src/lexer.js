@@ -25,9 +25,13 @@ function generateTokens(sourceCode) {
         };
         tokens.push(tokensObj);
         str = "";
+        
       }
-      //for passing string
-    } else if (sourceCode[i] === `"`) {
+      column++
+      
+    } 
+    //for passing string
+    else if (sourceCode[i] === `"`) {
       if (str.length > 0) {
         tokensObj = {
           lexeme: str,
@@ -89,11 +93,36 @@ function generateTokens(sourceCode) {
         tokens.push(tokensObj);
         str = "";
       }
-      strtColumn = column;
-      str += sourceCode[i];
-      i++;
-      column++;
 
+      str += sourceCode[i];
+      
+      tokensObj = {
+        lexeme: str,
+        type: classifyLexemeType(str),
+        line: line,
+        column: column
+      };
+      tokens.push(tokensObj);
+      str = "";
+      column++;
+      strtColumn = column;
+    }
+    //for passing right paranthesis
+    else if (sourceCode[i] === ")") {
+      if (str.length > 0) {
+        tokensObj = {
+          lexeme: str,
+          type: classifyLexemeType(str),
+          line: line,
+          column: strtColumn,
+        };
+        tokens.push(tokensObj);
+        str = "";
+      }
+
+      strtColumn = column;
+     
+      
       tokensObj = {
         lexeme: str,
         type: classifyLexemeType(str),
@@ -102,24 +131,8 @@ function generateTokens(sourceCode) {
       };
       tokens.push(tokensObj);
       str = "";
-    }
-    //for passing right paranthesis
-    else if (sourceCode[i] === ")") {
-      if (str.length > 0) {
-        tokensObj = {
-          lexeme: str,
-          type: classifyLexemeType(str),
-        };
-        tokens.push(tokensObj);
-        str = "";
-      }
-      str = sourceCode[i];
-      tokensObj = {
-        lexeme: str,
-        type: classifyLexemeType(str),
-      };
-      tokens.push(tokensObj);
-      str = "";
+      column++;
+      strtColumn = column;
     }
     //for passing comments
     else if (sourceCode[i] === "/" && sourceCode[i + 1] === "/") {
@@ -169,12 +182,24 @@ function generateTokens(sourceCode) {
   }
 
   //for EOF
+  if(str.length > 0){
+    tokensObj = {
+      lexeme: str,
+      type: classifyLexemeType(str),
+      line: line,
+      column: strtColumn
+    }
+    
+  tokens.push(tokensObj);
+  str = ""
+  }
   tokensObj = {
     lexeme: "",
     type: tokenType.EOF,
   };
   tokens.push(tokensObj);
-  console.log(tokens);
+  console.log(tokens)
+  
 }
 
 const classifyLexemeType = (str) => {
