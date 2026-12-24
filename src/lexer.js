@@ -9,6 +9,7 @@ const newlinePattern = /^\n$/;
 
 function generateTokens(sourceCode) {
   let tokens = [];
+  let errors = [];
   let str = "";
   let tokensObj = {};
   let line = 1;
@@ -17,6 +18,7 @@ function generateTokens(sourceCode) {
   for (let i = 0; i < sourceCode.length; i++) {
     if (sourceCode[i] === " " || sourceCode[i] === "\r" || !sourceCode[i]) {
       if (str.length > 0) {
+        console.log(str);
         tokensObj = {
           lexeme: str,
           type: classifyLexemeType(str),
@@ -25,11 +27,9 @@ function generateTokens(sourceCode) {
         };
         tokens.push(tokensObj);
         str = "";
-        
       }
-      column++
-      
-    } 
+      column++;
+    }
     //for passing string
     else if (sourceCode[i] === `"`) {
       if (str.length > 0) {
@@ -51,7 +51,7 @@ function generateTokens(sourceCode) {
       while (
         sourceCode[i] !== `"` &&
         i < sourceCode.length &&
-        sourceCode[i] !== "\t" &&
+        sourceCode[i] !== "\n" &&
         sourceCode[i] !== "\r"
       ) {
         str += sourceCode[i];
@@ -95,12 +95,12 @@ function generateTokens(sourceCode) {
       }
 
       str += sourceCode[i];
-      
+
       tokensObj = {
         lexeme: str,
         type: classifyLexemeType(str),
         line: line,
-        column: column
+        column: column,
       };
       tokens.push(tokensObj);
       str = "";
@@ -121,25 +121,26 @@ function generateTokens(sourceCode) {
       }
 
       strtColumn = column;
-     
-      
+
       tokensObj = {
         lexeme: str,
         type: classifyLexemeType(str),
         line: line,
-        column: strtColumn
+        column: strtColumn,
       };
       tokens.push(tokensObj);
       str = "";
       column++;
       strtColumn = column;
     }
-    //for passing comments
+    //for reading comments
     else if (sourceCode[i] === "/" && sourceCode[i + 1] === "/") {
       if (str.length > 0) {
         tokensObj = {
           lexeme: str,
           type: classifyLexemeType(str),
+          line: line,
+          column: strtColumn,
         };
 
         tokens.push(tokensObj);
@@ -147,6 +148,7 @@ function generateTokens(sourceCode) {
       }
       while (sourceCode[i] !== "\n" && i < sourceCode.length) {
         i++;
+        column++;
       }
     }
     //for passing newline
@@ -155,6 +157,8 @@ function generateTokens(sourceCode) {
         tokensObj = {
           lexeme: str,
           type: classifyLexemeType(str),
+          line: line,
+          columnz: strtColumn,
         };
 
         tokens.push(tokensObj);
@@ -165,41 +169,65 @@ function generateTokens(sourceCode) {
       tokensObj = {
         lexeme: str,
         type: tokenType.NEWLINE,
-        line: (line += 1),
-        column: 1,
+        line: line,
+        column: column,
       };
       tokens.push(tokensObj);
       str = "";
+      line++;
+      column = 1;
 
       //for passing tab
     } else if (sourceCode[i] === "\t") {
-      column += 1;
+      column++;
     } else {
-      if (str.length == 0) strtColumn = column;
+      if (str.length === 0) strtColumn = column;
       str += sourceCode[i];
       column++;
     }
   }
-
   //for EOF
-  if(str.length > 0){
+  if (str.length > 0) {
     tokensObj = {
       lexeme: str,
       type: classifyLexemeType(str),
       line: line,
-      column: strtColumn
-    }
-    
-  tokens.push(tokensObj);
-  str = ""
+      column: strtColumn,
+    };
+
+    tokens.push(tokensObj);
+    str = "";
   }
   tokensObj = {
     lexeme: "",
     type: tokenType.EOF,
   };
   tokens.push(tokensObj);
-  console.log(tokens)
-  
+  str = "";
+
+  // error handling
+  for (const token of tokens) {
+    if (token.type === "UNCLASSIFIED") {
+      let errorObj = {
+        lexeme: token.lexeme,
+        message: classifyErrorType(token.lexeme),
+        line: token.line,
+        column: token.column,
+      };
+      errors.push(errorObj);
+    }
+  }
+
+  if (errors.length > 0) {
+    for (const error of errors) {
+      console.log(
+        `Lexical Error at line ${error.line}, column ${error.column}: ${error.message} '${error.lexeme}'`,
+      );
+    }
+    console.error(`Compilation failed: ${errors.length} lexical error(s).`);
+  } else {
+    console.log(tokens);
+  }
 }
 
 const classifyLexemeType = (str) => {
@@ -219,6 +247,18 @@ const classifyLexemeType = (str) => {
     return tokenType.NEWLINE;
   } else {
     return "UNCLASSIFIED";
+  }
+};
+
+const classifyErrorType = (lexeme) => {
+  if (lexeme.startsWith('"')) {
+    return "Unterminated string literal";
+  } else if (/^[0-9.]+$/.test(lexeme) && /[0-9]/.test(lexeme)) {
+    return "Invalid numeric literal";
+  } else if (/^[0-9]+[a-zA-Z_][a-zA-Z0-9_]*$/.test(lexeme)) {
+    return "Invalid identifier";
+  } else {
+    return "Invalid lexeme";
   }
 };
 
